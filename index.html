@@ -56,7 +56,7 @@ select option{color:#000}
 <label>الصورة (اختيارية)</label>
 <div class="two"><input id="photo" type="file" accept="image/*"><button class="g" id="rmph" style="flex:none">حذف</button></div>
 <div class="row"><h2 style="margin-top:8px">🏅 الإنجازات</h2><div id="list"></div><button class="g" id="add">+ إضافة إنجاز</button></div>
-<div class="row"><h2 style="margin-top:8px">📸 ألبوم الذكريات (اختياري)</h2><div id="alist"></div><input id="aph" type="file" accept="image/*" multiple><div style="font-size:11px;opacity:.7;margin-top:4px">حتى 8 صور، وكل صفحتين صورتان</div></div>
+<div class="row"><h2 style="margin-top:8px">📸 ألبوم الذكريات (اختياري)</h2><div id="alist"></div><input id="aph" type="file" accept="image/*" multiple><div style="font-size:11px;opacity:.7;margin-top:4px">حتى 4 صور، وكل صفحتين صورتان</div></div>
 <div class="row"><button id="save">💾 حفظ وإنشاء رابط</button><div id="msg"></div></div>
 </div>
 <div id="vbar" style="display:none;text-align:center"><button id="mine">✨ صمّم جوازك أنت</button></div>
@@ -95,7 +95,7 @@ addEventListener("keydown",e=>{if(e.target.tagName=="BODY"){if(e.key=="ArrowLeft
 function draft(){try{localStorage.setItem("tus-draft",JSON.stringify(S))}catch(e){}}
 function upd(){draft();show()}
 ["name","handle","role"].forEach(k=>$(k).oninput=e=>{S[k]=e.target.value;cur=Math.min(cur,1)||1;upd()});
-$("photo").onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement("canvas"),w=240,h=320;c.width=w;c.height=h;const x=c.getContext("2d"),r=Math.max(w/im.width,h/im.height);x.drawImage(im,(w-im.width*r)/2,(h-im.height*r)/2,im.width*r,im.height*r);S.photo=c.toDataURL("image/jpeg",.8);cur=1;upd()};im.src=URL.createObjectURL(f)};
+$("photo").onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement("canvas"),w=160,h=213;c.width=w;c.height=h;const x=c.getContext("2d"),r=Math.max(w/im.width,h/im.height);x.drawImage(im,(w-im.width*r)/2,(h-im.height*r)/2,im.width*r,im.height*r);S.photo=c.toDataURL("image/jpeg",.65);cur=1;upd()};im.src=URL.createObjectURL(f)};
 $("rmph").onclick=()=>{S.photo="";$("photo").value="";cur=1;upd()};
 function list(){const l=$("list");l.innerHTML="";S.ach.forEach((a,i)=>{const d=document.createElement("div");d.className="row";
  d.innerHTML=`<div class="two"><select>${TYPES.map((t,j)=>`<option value="${j}" ${j==a.t?"selected":""}>${t[0]} ${t[1]}</option>`).join("")}</select></div><label>عنوان الإنجاز</label><input class="ti" maxlength="60" value="${esc(a.title)}"><label>وصف قصير (اختياري)</label><textarea rows="2" maxlength="120">${esc(a.desc)}</textarea><button class="g" style="margin-top:6px;padding:6px 14px">حذف</button>`;
@@ -109,18 +109,21 @@ function shrink(f,m){return new Promise(r=>{const im=new Image();im.onload=()=>{
 function alist(){const l=$("alist");l.innerHTML="";(S.album||[]).forEach((a,i)=>{const d=document.createElement("div");d.className="two";d.style.cssText="align-items:center;margin-bottom:8px";d.innerHTML=`<img src="${esc(a.src)}" alt="" style="flex:none;width:48px;height:48px;object-fit:cover;border-radius:8px"><input maxlength="40" placeholder="تعليق (اختياري)" value="${esc(a.cap)}"><button class="g" style="flex:none;padding:6px 12px">حذف</button>`;
  const inp=d.querySelector("input"),bt=d.querySelector("button");
  inp.oninput=()=>{a.cap=inp.value;cur=apage(i);upd()};bt.onclick=()=>{S.album.splice(i,1);alist();cur=apage(Math.max(0,i-1));upd()};l.appendChild(d)})}
-$("aph").onchange=async e=>{S.album=S.album||[];for(const f of e.target.files){if(S.album.length>=8)break;S.album.push({src:await shrink(f,340),cap:""})}e.target.value="";alist();cur=apage(S.album.length-1);upd()};
+$("aph").onchange=async e=>{S.album=S.album||[];for(const f of e.target.files){if(S.album.length>=4)break;S.album.push({src:await shrink(f,220),cap:""})}e.target.value="";alist();cur=apage(S.album.length-1);upd()};
 const msg=h=>$("msg").innerHTML=h;
 const b64u=u=>{let s="";for(const c of u)s+=String.fromCharCode(c);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
 const unb64u=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");return Uint8Array.from(atob(s+"=".repeat((4-s.length%4)%4)),c=>c.charCodeAt(0))};
 async function zip(t){return new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer())}
 async function unzip(u){return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text()}
-function small(src){return new Promise(r=>{if(!src)return r("");const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=90;c.height=120;c.getContext("2d").drawImage(im,0,0,90,120);r(c.toDataURL("image/jpeg",.6))};im.src=src})}
-$("save").onclick=async()=>{draft();const o={n:S.name,h:S.handle,r:S.role,p:await small(S.photo),a:S.ach.map(a=>[a.t,a.title,a.desc])};
+function small(src){return new Promise(r=>{if(!src)return r("");const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=120;c.height=160;c.getContext("2d").drawImage(im,0,0,120,160);r(c.toDataURL("image/jpeg",.55))};im.src=src})}
+async function shorten(link){try{const c=new AbortController(),timer=setTimeout(()=>c.abort(),5000);const r=await fetch("https://tinyurl.com/api-create.php?url="+encodeURIComponent(link),{signal:c.signal});clearTimeout(timer);if(!r.ok)return link;const s=(await r.text()).trim();return /^https?:\/\/\S+$/.test(s)?s:link}catch(e){return link}}
+$("save").onclick=async()=>{draft();const o={n:S.name,h:S.handle,r:S.role,p:await small(S.photo),a:S.ach.map(a=>[a.t,a.title,a.desc]),l:(S.album||[]).map(a=>[a.src,a.cap])};
  const link=location.href.split("#")[0]+"#p="+b64u(await zip(JSON.stringify(o)));
  try{history.replaceState(null,"",link)}catch(e){}
- msg(`✅ رابط جوازك جاهز:<br><input readonly dir="ltr" value="${esc(link)}" onclick="this.select()" style="margin:6px 0"><button id="cp">نسخ الرابط</button> <a class="btn" target="_blank" rel="noopener" href="https://x.com/intent/tweet?text=${encodeURIComponent("جواز عضويتي في نادي الأمن السيبراني")}&url=${encodeURIComponent(link)}">نشر على X</a><br><small>الألبوم لا يُضمَّن في الرابط ويبقى على جهازك.</small>`);
- $("cp").onclick=()=>navigator.clipboard?.writeText(link).then(()=>{$("cp").textContent="تم النسخ ✓"})};
+ msg(`⏳ جاري تجهيز رابط المشاركة القصير...`);
+ const shortLink=await shorten(link);
+ msg(`✅ رابط جوازك جاهز:<br><input readonly dir="ltr" value="${esc(shortLink)}" onclick="this.select()" style="margin:6px 0"><button id="cp">نسخ الرابط</button> <a class="btn" target="_blank" rel="noopener" href="https://x.com/intent/tweet?text=${encodeURIComponent("جواز عضويتي في نادي الأمن السيبراني")}&url=${encodeURIComponent(shortLink)}">نشر على X</a><br><small>${shortLink===link?"تعذر الاختصار؛ تم عرض الرابط الكامل.":"يحتوي الرابط على بيانات الجواز والصور المرفوعة."}</small><details><summary>الرابط الكامل</summary><input readonly dir="ltr" value="${esc(link)}" onclick="this.select()"></details>`);
+ $("cp").onclick=()=>navigator.clipboard?.writeText(shortLink).then(()=>{$("cp").textContent="تم النسخ ✓"})};
 function setView(v){viewMode=v;$("ed").style.display=v?"none":"";$("vbar").style.display=v?"block":"none"}
 $("mine").onclick=()=>{S={name:"",handle:"",role:"",photo:"",ach:[],album:[],id:""};try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}fill();setView(false);cur=0;show()};
 function fill(){$("name").value=S.name;$("handle").value=S.handle;$("role").value=S.role;list();alist()}
@@ -128,6 +131,6 @@ function fill(){$("name").value=S.name;$("handle").value=S.handle;$("role").valu
  try{const d=localStorage.getItem("tus-draft");if(d)S={...S,...JSON.parse(d)}}catch(e){}
  fill();show();
  const h=location.hash;
- if(h.startsWith("#p=")){try{const o=JSON.parse(await unzip(unb64u(h.slice(3))));S={name:o.n||"",handle:o.h||"",role:o.r||"",photo:o.p||"",ach:(o.a||[]).map(x=>({t:x[0],title:x[1],desc:x[2]})),album:[],id:""};fill();setView(true);cur=1;show()}catch(e){}}
+ if(h.startsWith("#p=")){try{const o=JSON.parse(await unzip(unb64u(h.slice(3))));S={name:o.n||"",handle:o.h||"",role:o.r||"",photo:o.p||"",ach:(o.a||[]).map(x=>({t:x[0],title:x[1],desc:x[2]})),album:(o.l||[]).map(x=>({src:x[0],cap:x[1]})),id:""};fill();setView(true);cur=1;show()}catch(e){}}
 })();
 </script></body></html>
