@@ -116,14 +116,13 @@ const unb64u=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");return Uint8Array.from(
 async function zip(t){return new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer())}
 async function unzip(u){return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text()}
 function small(src){return new Promise(r=>{if(!src)return r("");const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=120;c.height=160;c.getContext("2d").drawImage(im,0,0,120,160);r(c.toDataURL("image/jpeg",.55))};im.src=src})}
-async function shorten(link){try{const c=new AbortController(),timer=setTimeout(()=>c.abort(),5000);const r=await fetch("https://tinyurl.com/api-create.php?url="+encodeURIComponent(link),{signal:c.signal});clearTimeout(timer);if(!r.ok)return link;const s=(await r.text()).trim();return /^https?:\/\/\S+$/.test(s)?s:link}catch(e){return link}}
 $("save").onclick=async()=>{draft();const o={n:S.name,h:S.handle,r:S.role,p:await small(S.photo),a:S.ach.map(a=>[a.t,a.title,a.desc]),l:(S.album||[]).map(a=>[a.src,a.cap])};
  const link=location.href.split("#")[0]+"#p="+b64u(await zip(JSON.stringify(o)));
  try{history.replaceState(null,"",link)}catch(e){}
- msg(`⏳ جاري تجهيز رابط المشاركة القصير...`);
- const shortLink=await shorten(link);
- msg(`✅ رابط جوازك جاهز:<br><input readonly dir="ltr" value="${esc(shortLink)}" onclick="this.select()" style="margin:6px 0"><button id="cp">نسخ الرابط</button> <a class="btn" target="_blank" rel="noopener" href="https://x.com/intent/tweet?text=${encodeURIComponent("جواز عضويتي في نادي الأمن السيبراني")}&url=${encodeURIComponent(shortLink)}">نشر على X</a><br><small>${shortLink===link?"تعذر الاختصار؛ تم عرض الرابط الكامل.":"يحتوي الرابط على بيانات الجواز والصور المرفوعة."}</small><details><summary>الرابط الكامل</summary><input readonly dir="ltr" value="${esc(link)}" onclick="this.select()"></details>`);
- $("cp").onclick=()=>navigator.clipboard?.writeText(shortLink).then(()=>{$("cp").textContent="تم النسخ ✓"})};
+ try{localStorage.setItem("tus-saved-link",link)}catch(e){}
+ msg(`✅ رابط جوازك جاهز:<br><input readonly dir="ltr" value="${esc(link)}" onclick="this.select()" style="margin:6px 0"><button id="cp">نسخ الرابط</button> <button id="share" class="g">مشاركة</button> <a class="btn" target="_blank" rel="noopener" href="https://x.com/intent/tweet?text=${encodeURIComponent("جواز عضويتي في نادي الأمن السيبراني")}&url=${encodeURIComponent(link)}">نشر على X</a><br><small>يحتوي الرابط على بيانات الجواز والصور ولا يفقدها عند إعادة فتحه.</small>`);
+ $("cp").onclick=()=>navigator.clipboard?.writeText(link).then(()=>{$("cp").textContent="تم النسخ ✓"});
+ $("share").onclick=async()=>{if(navigator.share){try{await navigator.share({title:"جواز نادي الأمن السيبراني",text:"جواز عضويتي في نادي الأمن السيبراني",url:link})}catch(e){}}else{await navigator.clipboard?.writeText(link);$("share").textContent="تم النسخ ✓"}}};
 function setView(v){viewMode=v;$("ed").style.display=v?"none":"";$("vbar").style.display=v?"block":"none"}
 $("mine").onclick=()=>{S={name:"",handle:"",role:"",photo:"",ach:[],album:[],id:""};try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}fill();setView(false);cur=0;show()};
 function fill(){$("name").value=S.name;$("handle").value=S.handle;$("role").value=S.role;list();alist()}
