@@ -120,6 +120,7 @@ $("save").onclick=async()=>{draft();const o={n:S.name,h:S.handle,r:S.role,p:awai
  const link=location.href.split("#")[0]+"#p="+b64u(await zip(JSON.stringify(o)));
  try{history.replaceState(null,"",link)}catch(e){}
  try{localStorage.setItem("tus-saved-link",link)}catch(e){}
+ setView(true);cur=1;show();
  msg(`✅ رابط جوازك جاهز:<br><input readonly dir="ltr" value="${esc(link)}" onclick="this.select()" style="margin:6px 0"><button id="cp">نسخ الرابط</button> <button id="share" class="g">مشاركة</button> <a class="btn" target="_blank" rel="noopener" href="https://x.com/intent/tweet?text=${encodeURIComponent("جواز عضويتي في نادي الأمن السيبراني")}&url=${encodeURIComponent(link)}">نشر على X</a><br><small>يحتوي الرابط على بيانات الجواز والصور ولا يفقدها عند إعادة فتحه.</small>`);
  $("cp").onclick=()=>navigator.clipboard?.writeText(link).then(()=>{$("cp").textContent="تم النسخ ✓"});
  $("share").onclick=async()=>{if(navigator.share){try{await navigator.share({title:"جواز نادي الأمن السيبراني",text:"جواز عضويتي في نادي الأمن السيبراني",url:link})}catch(e){}}else{await navigator.clipboard?.writeText(link);$("share").textContent="تم النسخ ✓"}}};
@@ -127,9 +128,13 @@ function setView(v){viewMode=v;$("ed").style.display=v?"none":"";$("vbar").style
 $("mine").onclick=()=>{S={name:"",handle:"",role:"",photo:"",ach:[],album:[],id:""};try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}fill();setView(false);cur=0;show()};
 function fill(){$("name").value=S.name;$("handle").value=S.handle;$("role").value=S.role;list();alist()}
 (async()=>{
- try{const d=localStorage.getItem("tus-draft");if(d)S={...S,...JSON.parse(d)}}catch(e){}
- fill();show();
  const h=location.hash;
- if(h.startsWith("#p=")){try{const o=JSON.parse(await unzip(unb64u(h.slice(3))));S={name:o.n||"",handle:o.h||"",role:o.r||"",photo:o.p||"",ach:(o.a||[]).map(x=>({t:x[0],title:x[1],desc:x[2]})),album:(o.l||[]).map(x=>({src:x[0],cap:x[1]})),id:""};fill();setView(true);cur=1;show()}catch(e){}}
+ if(h.startsWith("#p=")){
+  setView(true);
+  try{const o=JSON.parse(await unzip(unb64u(h.slice(3))));S={name:o.n||"",handle:o.h||"",role:o.r||"",photo:o.p||"",ach:(o.a||[]).map(x=>({t:x[0],title:x[1],desc:x[2]})),album:(o.l||[]).map(x=>({src:x[0],cap:x[1]})),id:""};fill();cur=1;show()}catch(e){setView(false);fill();show()}
+ }else{
+  try{const d=localStorage.getItem("tus-draft");if(d)S={...S,...JSON.parse(d)}}catch(e){}
+  fill();show();
+ }
 })();
 </script></body></html>
